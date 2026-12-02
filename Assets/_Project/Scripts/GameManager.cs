@@ -20,6 +20,8 @@ public class GameManager : MonoBehaviour
     public bool JuegoTerminado { get; private set; }
     public bool TodasRecogidas => Recogidas >= pertenenciasNecesarias;
 
+    private int ultimoSegundo = -1; // OPTIMIZACION: avisar a la UI solo cuando cambia el segundo
+
     private void Awake()
     {
         // Si ya hay otro GameManager, este sobra: se destruye.
@@ -38,11 +40,20 @@ public class GameManager : MonoBehaviour
         if (JuegoTerminado) return;
 
         TiempoRestante -= Time.deltaTime;
-        OnTiempoCambiado?.Invoke(TiempoRestante);
+
+        // OPTIMIZACION: antes se invocaba el evento en cada frame (la UI creaba strings nuevos
+        // 60 veces por segundo = GC Alloc). Ahora solo cuando cambia el segundo mostrado.
+        int segundo = Mathf.CeilToInt(TiempoRestante);
+        if (segundo != ultimoSegundo)
+        {
+            ultimoSegundo = segundo;
+            OnTiempoCambiado?.Invoke(TiempoRestante);
+        }
 
         if (TiempoRestante <= 0f)
         {
             TiempoRestante = 0f;
+            OnTiempoCambiado?.Invoke(TiempoRestante);
             Terminar(false);
         }
     }

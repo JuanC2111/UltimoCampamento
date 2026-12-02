@@ -57,9 +57,11 @@ public class PlayerController3D : MonoBehaviour
         if (enSuelo && velocity.y < 0f) velocity.y = -2f;
 
         // 2) Movimiento RELATIVO a hacia dónde mira el personaje (right/forward).
-        //    Con Vector3(x,0,z) iría siempre al norte del mundo.
-        float x = Input.GetAxis("Horizontal");
-        float z = Input.GetAxis("Vertical");
+        //    Se leen teclas concretas (WASD y flechas) y NO los ejes "Horizontal"/"Vertical":
+        //    esos ejes también leen mandos y joysticks, y un stick desviado
+        //    hacía que el jugador se moviera solo (bug QA-07).
+        float x = EjeTeclado(KeyCode.D, KeyCode.A, KeyCode.RightArrow, KeyCode.LeftArrow);
+        float z = EjeTeclado(KeyCode.W, KeyCode.S, KeyCode.UpArrow, KeyCode.DownArrow);
         Vector3 move = transform.right * x + transform.forward * z;
         if (move.sqrMagnitude > 1f) move.Normalize();   // en diagonal no va más rápido
 
@@ -68,13 +70,22 @@ public class PlayerController3D : MonoBehaviour
         // así el juego corre igual a 30 que a 144 FPS.
         controller.Move(move * speed * Time.deltaTime);
 
-        // 3) Salto exacto: v = sqrt(h * -2 * g). Se escribe la altura deseada y la
-        //    física despeja la velocidad inicial, sin probar números al azar.
-        if (Input.GetButtonDown("Jump") && enSuelo)
+        // 3) Salto exacto: v = sqrt(h * -2 * g). Se usa la tecla Espacio directamente
+        //    (el botón "Jump" también responde al botón 0 de un mando).
+        if (Input.GetKeyDown(KeyCode.Space) && enSuelo)
             velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
 
         // 4) Gravedad manual: el Character Controller es cinemático y no la trae.
         velocity.y += gravity * Time.deltaTime;
         controller.Move(velocity * Time.deltaTime);
+    }
+
+    // Devuelve +1, -1 o 0 según las teclas pulsadas de un eje (solo teclado).
+    static float EjeTeclado(KeyCode mas, KeyCode menos, KeyCode masAlt, KeyCode menosAlt)
+    {
+        float v = 0f;
+        if (Input.GetKey(mas) || Input.GetKey(masAlt)) v += 1f;
+        if (Input.GetKey(menos) || Input.GetKey(menosAlt)) v -= 1f;
+        return v;
     }
 }
